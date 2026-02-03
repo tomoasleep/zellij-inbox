@@ -186,16 +186,24 @@ impl State {
     }
 
     fn push_notification(&mut self, notification: Notification) {
-        let entry = self
-            .notifications_by_pane
-            .entry(notification.pane_id)
-            .or_insert_with(VecDeque::new);
-        entry.push_back(notification.clone());
-        while entry.len() > self.max_per_pane {
-            if let Some(removed) = entry.pop_front() {
-                self.remove_from_order(removed.id);
+        let mut removed_ids = Vec::new();
+        {
+            let entry = self
+                .notifications_by_pane
+                .entry(notification.pane_id)
+                .or_insert_with(VecDeque::new);
+            entry.push_back(notification.clone());
+            while entry.len() > self.max_per_pane {
+                if let Some(removed) = entry.pop_front() {
+                    removed_ids.push(removed.id);
+                }
             }
+        } // release mutable borrow on notifications_by_pane here
+
+        for id in removed_ids {
+            self.remove_from_order(id);
         }
+
         self.notification_order.push_back(notification.id);
         self.trim_total_notifications();
         self.clamp_selection();
@@ -276,9 +284,9 @@ impl State {
         };
         if let Some(pane) = self.pane_info.get(&notification.pane_id) {
             if pane.is_plugin {
-                focus_plugin_pane(notification.pane_id, true, false);
+                focus_plugin_pane(notification.pane_id, true);
             } else {
-                focus_terminal_pane(notification.pane_id, true, false);
+                focus_terminal_pane(notification.pane_id, true);
             }
         } else {
             self.error = Some("pane not found".to_string());

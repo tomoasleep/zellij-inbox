@@ -5,4 +5,4 @@ edition = "2024"
 
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
-zellij-tile = "0.41.0"
+zellij-tile = "0.43.1"
